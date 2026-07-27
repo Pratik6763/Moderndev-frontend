@@ -122,6 +122,31 @@ export const baseApi = createApi({
         method: "DELETE",
       }),
     }),
+    createHouseholdMember: builder.mutation({
+      query: (body) => ({
+        url: "/api/members",
+        method: "POST",
+        body,
+      }),
+    }),
+
+    getHouseholdMembers: builder.query({
+      query: () => "/api/members",
+    }),
+    updateHouseholdMember: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/api/members/${id}`,
+        method: "PUT",
+        body,
+      }),
+    }),
+    deleteHouseholdMember: builder.mutation({
+      query: (id) => ({
+        url: `/api/members/${id}`,
+        method: "DELETE",
+      }),
+    }),
+
     createTicket: builder.mutation({
       query: (body) => ({
         url: "/api/tickets",
@@ -195,6 +220,31 @@ export const baseApi = createApi({
         method: "DELETE",
       }),
     }),
+    addSurveyQuestion: builder.mutation({
+      query: ({ surveyId, body }) => ({
+        url: `/api/surveys/${surveyId}/questions`,
+        method: "POST",
+        body,
+      }),
+    }),
+
+    getSurveyQuestions: builder.query({
+      query: (surveyId) => `/api/surveys/${surveyId}/questions`,
+    }),
+
+    addSurveyResponse: builder.mutation({
+      query: ({ surveyId, body }) => ({
+        url: `/api/surveys/${surveyId}/responses`,
+        method: "POST",
+        body,
+      }),
+    }),
+
+    getSurveyResponse: builder.query({
+      query: (surveyId) => `/api/surveys/${surveyId}/responses`,
+    }),
+
+
 
     addAudience: builder.mutation({
       query: (body) => ({
@@ -223,7 +273,7 @@ export const baseApi = createApi({
       }),
     }),
 
-     addSettings: builder.mutation({
+    addSettings: builder.mutation({
       query: (body) => ({
         url: "/api/settings",
         method: "POST",
@@ -244,7 +294,30 @@ export const baseApi = createApi({
       query: (id) => ({
         url: `/api/settings/${id}`,
         method: "DELETE",
-      }), 
+      }),
+    }),
+    createFeedback: builder.mutation({
+      query: (body) => ({
+        url: "/api/feedback",
+        method: "POST",
+        body,
+      }),
+    }),
+    getFeedback: builder.query({
+      query: () => "/api/feedback",
+    }),
+    deleteFeedback: builder.mutation({
+      query: (id) => ({
+        url: `/api/feedback/${id}`,
+        method: "DELETE",
+      }),
+    }),
+    updateFeedback: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/feedback/${id}`,
+        method: "PUT",
+        body,
+      }),
     }),
   }),
 });
@@ -266,6 +339,10 @@ export const {
   useGetHouseholdQuery,
   useUpdateHouseholdMutation,
   useDeleteHouseholdMutation,
+  useCreateHouseholdMemberMutation,
+  useGetHouseholdMembersQuery,
+  useUpdateHouseholdMemberMutation,
+  useDeleteHouseholdMemberMutation,
   useCreateTicketMutation,
   useGetTicketsQuery,
   useUpdateTicketMutation,
@@ -278,6 +355,10 @@ export const {
   useLazyCreateSurveysQuery,
   useLazyUpdateSurveysQuery,
   useLazyDeleteSurveysQuery,
+  useAddSurveyQuestionMutation,
+  useGetSurveyQuestionsQuery,
+  useAddSurveyResponseMutation,
+  useGetSurveyResponseQuery,
   useAddAudienceMutation,
   useGetAudienceQuery,
   useUpdateAudienceMutation,
@@ -286,4 +367,8 @@ export const {
   useGetSettingsQuery,
   useUpdateSettingsMutation,
   useDeleteSettingsMutation,
+  useCreateFeedbackMutation,
+  useGetFeedbackQuery,
+  useDeleteFeedbackMutation,
+  useUpdateFeedbackMutation,
 } = baseApi;

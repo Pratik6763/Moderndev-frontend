@@ -1,5 +1,5 @@
-
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   useGetSurveysQuery,
   useLazyCreateSurveysQuery,
@@ -7,7 +7,11 @@ import {
   useLazyDeleteSurveysQuery,
 } from "../redux/baseapi";
 
-import { PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
+import {
+  PencilSquareIcon,
+  TrashIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 
 const initialForm = {
   title: "",
@@ -47,18 +51,21 @@ const getAudienceTone = (audience) => {
 };
 
 const Survey = () => {
-  const { data: response, isLoading, isError, error, refetch } =
-    useGetSurveysQuery();
-
+  const {
+    data: response,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetSurveysQuery();
   const surveyRows = response?.data || [];
-
   const [createSurvey] = useLazyCreateSurveysQuery();
   const [updateSurvey] = useLazyUpdateSurveysQuery();
   const [deleteSurvey] = useLazyDeleteSurveysQuery();
-
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
   const [formData, setFormData] = useState(initialForm);
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({
@@ -399,17 +406,24 @@ const Survey = () => {
                           <div className="flex gap-2">
                             <button
                               type="button"
+                              onClick={() => navigate(`/addsurvey/${row.id}`)}
+                              className="rounded-2xl border border-emerald-200 px-3 py-2 text-emerald-600"
+                            >
+                              <PlusIcon className="h-5 w-5" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => handleEdit(row)}
                               className="rounded-2xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700"
                             >
-                             <PencilSquareIcon className="h-5 w-5" />
+                              <PencilSquareIcon className="h-5 w-5" />
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleDelete(row.id)}
                               className="rounded-2xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600"
-                            >                     
+                            >
                               <TrashIcon className="h-5 w-5" />
                             </button>
                           </div>

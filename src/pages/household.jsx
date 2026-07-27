@@ -1,5 +1,6 @@
 import { PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   useCreateHouseholdMutation,
   useDeleteHouseholdMutation,
@@ -140,7 +141,7 @@ const Household = () => {
             </p>
           </article>
         ))}
-      </section>
+      </section>-------------------------
 
       <section className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -222,7 +223,12 @@ const Household = () => {
                   ? households.map((item) => (
                       <tr key={item.id} className="border-t border-slate-200">
                         <td className="px-5 py-4 text-sm font-semibold text-slate-900">
-                          {item.householdCode}
+                          <Link
+                            to={`/member?householdId=${item.id}`}
+                            className="text-slate-950 underline-offset-4 transition hover:text-blue-600 hover:underline"
+                          >
+                            {item.householdCode}
+                          </Link>
                         </td>
                         <td className="px-5 py-4 text-sm text-slate-600">
                           {item.state}

@@ -35,6 +35,11 @@ const navSections = [
         to: "/tickets",
         icon: TicketIcon,
       },
+       {
+        label: "Feedback",
+        to: "/feedback",
+        icon: ChartBarIcon,
+      },
       {
         label: "Notification",
         to: "/notification",
@@ -60,6 +65,7 @@ const navSections = [
         to: "/audience",
         icon: ChartBarIcon,
       },
+      
     ],
   },
 ];

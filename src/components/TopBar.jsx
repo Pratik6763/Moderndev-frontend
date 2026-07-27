@@ -63,7 +63,7 @@ const TopBar = () => {
   const location = useLocation();
 
   const page = titles[location.pathname] || {
-    title: "Dashboard",
+    title: "Household",
     subtitle:
       "A refined control surface for navigation, insight, and action.",
   };
@@ -84,9 +84,9 @@ const TopBar = () => {
 
           <div className="flex flex-wrap items-center gap-2">
 
-            <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">
+            {/* <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">
               Control Room
-            </span>
+            </span> */}
 
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
               {today}

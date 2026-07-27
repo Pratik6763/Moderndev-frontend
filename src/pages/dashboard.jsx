@@ -1,165 +1,454 @@
-const stats = [
-  {
-    label: "Revenue pulse",
-    value: "$84.2K",
-    change: "+12.4%",
-    tone: "from-amber-300 via-orange-300 to-rose-300",
-  },
-  {
-    label: "New users",
-    value: "1,248",
-    change: "+18.1%",
-    tone: "from-cyan-300 via-sky-300 to-indigo-300",
-  },
-  {
-    label: "Course completion",
-    value: "76%",
-    change: "+6.8%",
-    tone: "from-emerald-300 via-lime-300 to-teal-300",
-  },
-];
+import {
+  AcademicCapIcon,
+  BellIcon,
+  ChartBarIcon,
+  ClipboardDocumentListIcon,
+  ExclamationTriangleIcon,
+  HomeModernIcon,
+  TicketIcon,
+  UsersIcon,
+} from "@heroicons/react/24/outline";
+import { Link } from "react-router-dom";
+import {
+  useGetAudienceQuery,
+  useGetHouseholdQuery,
+  useGetLmsQuery,
+  useGetNotificationsQuery,
+  useGetSurveysQuery,
+  useGetTicketsQuery,
+  useGetUserQuery,
+} from "../redux/baseapi";
 
-const activity = [
-  { title: "Design system refresh", detail: "Top bar and sidebar polish shipped", time: "8 min ago" },
-  { title: "User onboarding burst", detail: "42 new signups in the last hour", time: "14 min ago" },
-  { title: "Course drop updated", detail: "Advanced React module published", time: "29 min ago" },
-];
+const getList = (response, keys = []) => {
+  if (Array.isArray(response)) {
+    return response;
+  }
+
+  for (const key of keys) {
+    if (Array.isArray(response?.[key])) {
+      return response[key];
+    }
+
+    if (Array.isArray(response?.data?.[key])) {
+      return response.data[key];
+    }
+  }
+
+  if (Array.isArray(response?.data)) {
+    return response.data;
+  }
+
+  return [];
+};
+
+const formatDateTime = (value) => {
+  if (!value) {
+    return "-";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+};
+
+const getPercent = (value, total) => {
+  if (!total) {
+    return 0;
+  }
+
+  return Math.round((value / total) * 100);
+};
+
+const getStatusTone = (status) => {
+  switch (status) {
+    case "error":
+      return "bg-rose-50 text-rose-700";
+    case "loading":
+      return "bg-amber-50 text-amber-700";
+    default:
+      return "bg-emerald-50 text-emerald-700";
+  }
+};
 
 const Dashboard = () => {
+  const usersQuery = useGetUserQuery({ page: 1, limit: 100, gender: "" });
+  const notificationsQuery = useGetNotificationsQuery();
+  const lmsQuery = useGetLmsQuery();
+  const householdQuery = useGetHouseholdQuery();
+  const ticketsQuery = useGetTicketsQuery();
+  const surveysQuery = useGetSurveysQuery();
+  const audienceQuery = useGetAudienceQuery();
+
+  const users = getList(usersQuery.data, ["users"]);
+  const notifications = getList(notificationsQuery.data);
+  const modules = getList(lmsQuery.data);
+  const households = getList(householdQuery.data);
+  const tickets = getList(ticketsQuery.data, ["tickets"]);
+  const surveys = getList(surveysQuery.data);
+  const audiences = getList(audienceQuery.data);
+
+  const totalUsers =
+    usersQuery.data?.total ?? usersQuery.data?.data?.total ?? users.length;
+  const activeNotifications = notifications.filter((item) => item.is_active);
+  const activeModules = modules.filter((item) => item.is_active);
+  const openTickets = tickets.filter((item) => item.status === "Open");
+  const highPriorityTickets = tickets.filter((item) => item.priority === "High");
+  const totalAllowedPoints = households.reduce(
+    (sum, item) => sum + Number(item.allowedpoints || 0),
+    0,
+  );
+  const totalMaxAllowedPoints = households.reduce(
+    (sum, item) => sum + Number(item.maxallowedpoints || 0),
+    0,
+  );
+  const activeSurveyCount = surveys.filter((item) => {
+    if (!item.end_date) {
+      return true;
+    }
+
+    const endDate = new Date(item.end_date);
+    return Number.isNaN(endDate.getTime()) || endDate >= new Date();
+  }).length;
+
+  const queries = [
+    { label: "Users", query: usersQuery, path: "/users" },
+    { label: "Notifications", query: notificationsQuery, path: "/notification" },
+    { label: "LMS", query: lmsQuery, path: "/lms" },
+    { label: "Households", query: householdQuery, path: "/household" },
+    { label: "Tickets", query: ticketsQuery, path: "/tickets" },
+    { label: "Surveys", query: surveysQuery, path: "/survey" },
+    { label: "Audience", query: audienceQuery, path: "/audience" },
+  ];
+
+  const isLoading = queries.some((item) => item.query.isLoading);
+  const failedQueries = queries.filter((item) => item.query.isError);
+
+  const summaryCards = [
+    {
+      label: "Users",
+      value: totalUsers,
+      note: `${audiences.length} audience segments`,
+      icon: UsersIcon,
+      path: "/users",
+    },
+    {
+      label: "Households",
+      value: households.length,
+      note: `${totalAllowedPoints}/${totalMaxAllowedPoints || 0} points used`,
+      icon: HomeModernIcon,
+      path: "/household",
+    },
+    {
+      label: "Open tickets",
+      value: openTickets.length,
+      note: `${highPriorityTickets.length} high priority`,
+      icon: TicketIcon,
+      path: "/tickets",
+    },
+    {
+      label: "Active learning",
+      value: activeModules.length,
+      note: `${modules.length} total LMS modules`,
+      icon: AcademicCapIcon,
+      path: "/lms",
+    },
+  ];
+
+  const operationCards = [
+    {
+      label: "Notifications",
+      value: notifications.length,
+      meta: `${activeNotifications.length} active`,
+      percent: getPercent(activeNotifications.length, notifications.length),
+      path: "/notification",
+      icon: BellIcon,
+    },
+    {
+      label: "Surveys",
+      value: surveys.length,
+      meta: `${activeSurveyCount} active or upcoming`,
+      percent: getPercent(activeSurveyCount, surveys.length),
+      path: "/survey",
+      icon: ClipboardDocumentListIcon,
+    },
+    {
+      label: "Audience",
+      value: audiences.length,
+      meta: "Segments available",
+      percent: audiences.length ? 100 : 0,
+      path: "/audience",
+      icon: ChartBarIcon,
+    },
+  ];
+
+  const recentRecords = [
+    ...tickets.map((item) => ({
+      type: "Ticket",
+      title: item.title || item.appointment_no || "Untitled ticket",
+      detail: `${item.status || "No status"} • ${item.priority || "No priority"}`,
+      createdAt: item.createdAt,
+      path: "/tickets",
+    })),
+    ...notifications.map((item) => ({
+      type: "Notification",
+      title: item.title || "Untitled notification",
+      detail: item.is_active ? "Active" : "Inactive",
+      createdAt: item.createdAt,
+      path: "/notification",
+    })),
+    ...surveys.map((item) => ({
+      type: "Survey",
+      title: item.title || "Untitled survey",
+      detail: item.audience || "No audience",
+      createdAt: item.createdAt || item.start_date,
+      path: "/survey",
+    })),
+    ...modules.map((item) => ({
+      type: "LMS",
+      title: item.title || "Untitled module",
+      detail: item.category || item.audience || "Learning module",
+      createdAt: item.createdAt,
+      path: "/lms",
+    })),
+  ]
+    .sort((first, second) => {
+      const firstTime = new Date(first.createdAt || 0).getTime();
+      const secondTime = new Date(second.createdAt || 0).getTime();
+
+      return secondTime - firstTime;
+    })
+    .slice(0, 3);
+
   return (
     <div className="space-y-6">
-      <section className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <div className="overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_top_left,_rgba(34,197,94,0.24),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.2),_transparent_24%),linear-gradient(135deg,_#0f172a,_#172554_55%,_#0f766e)] p-8 text-white shadow-[0_40px_100px_-48px_rgba(15,23,42,0.95)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.34em] text-cyan-100/80">
-            Growth cockpit
-          </p>
-          <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                Build momentum with a dashboard that reads like a control room.
-              </h2>
-              <p className="mt-3 text-sm leading-7 text-slate-200">
-                Keep user growth, notification health, and LMS performance in one place with a layout that favors scan speed and visual hierarchy.
+      <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
+              Operations overview
+            </p>
+            <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-slate-950">
+              Dashboard based on live module data
+            </h2>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
+              Track users, households, tickets, notifications, LMS modules,
+              surveys, and audiences from the same API data used across the app.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl bg-slate-950 px-5 py-4 text-white">
+              <p className="text-sm text-slate-300">Total records</p>
+              <p className="mt-2 text-3xl font-semibold">
+                {totalUsers +
+                  notifications.length +
+                  modules.length +
+                  households.length +
+                  tickets.length +
+                  surveys.length +
+                  audiences.length}
               </p>
             </div>
-            <div className="rounded-[28px] border border-white/15 bg-white/10 p-5 backdrop-blur">
-              <p className="text-sm text-cyan-100/80">Conversion signal</p>
-              <p className="mt-2 text-4xl font-semibold">94.8%</p>
-              <p className="mt-2 text-sm text-emerald-200">
-                +9.3% from last week
+            <div className="rounded-2xl border border-slate-200 px-5 py-4">
+              <p className="text-sm text-slate-500">Data health</p>
+              <p className="mt-2 text-3xl font-semibold text-slate-950">
+                {failedQueries.length ? `${failedQueries.length} issue` : "Ready"}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">
-            Focus today
-          </p>
-          <div className="mt-5 space-y-4">
-            <div className="rounded-3xl bg-slate-950 p-5 text-white">
-              <p className="text-sm text-slate-300">Critical queue</p>
-              <p className="mt-2 text-3xl font-semibold">12 items</p>
-              <p className="mt-2 text-sm text-emerald-300">5 resolved this morning</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-3xl bg-amber-50 p-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-amber-600">
-                  Messages
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">328</p>
-              </div>
-              <div className="rounded-3xl bg-cyan-50 p-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-cyan-600">
-                  Active LMS
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">21</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-5 md:grid-cols-3">
-        {stats.map((item) => (
-          <article
-            key={item.label}
-            className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.35)]"
-          >
-            <div className={`h-2 w-24 rounded-full bg-gradient-to-r ${item.tone}`} />
-            <p className="mt-5 text-sm text-slate-500">{item.label}</p>
-            <div className="mt-2 flex items-end justify-between">
-              <p className="text-3xl font-semibold tracking-tight text-slate-950">
-                {item.value}
-              </p>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                {item.change}
+        {isLoading || failedQueries.length ? (
+          <div className="mt-5 flex flex-wrap gap-3">
+            {isLoading ? (
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+                Syncing dashboard data...
               </span>
-            </div>
-          </article>
-        ))}
+            ) : null}
+            {failedQueries.map((item) => (
+              <Link
+                key={item.label}
+                to={item.path}
+                className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700"
+              >
+                {item.label} failed to load
+              </Link>
+            ))}
+          </div>
+        ) : null}
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
-          <div className="flex items-center justify-between">
+      <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        {summaryCards.map((card) => {
+          const Icon = card.icon;
+
+          return (
+            <Link
+              key={card.label}
+              to={card.path}
+              className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.35)] transition hover:-translate-y-0.5 hover:border-slate-300"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm text-slate-500">{card.label}</p>
+                  <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
+                    {card.value}
+                  </p>
+                </div>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+                  <Icon className="h-5 w-5" />
+                </span>
+              </div>
+              <p className="mt-4 text-sm text-slate-600">{card.note}</p>
+            </Link>
+          );
+        })}
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
+        <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
+              Module status
+            </p>
+            <h3 className="mt-2 text-xl font-semibold text-slate-950">
+              Active workload
+            </h3>
+          </div>
+
+          <div className="mt-6 space-y-5">
+            {operationCards.map((card) => {
+              const Icon = card.icon;
+
+              return (
+                <Link key={card.label} to={card.path} className="block">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">
+                          {card.label}
+                        </p>
+                        <p className="text-sm text-slate-500">{card.meta}</p>
+                      </div>
+                    </div>
+                    <p className="text-lg font-semibold text-slate-950">
+                      {card.value}
+                    </p>
+                  </div>
+                  <div className="mt-3 h-2 rounded-full bg-slate-100">
+                    <div
+                      className="h-2 rounded-full bg-slate-950"
+                      style={{ width: `${card.percent}%` }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
-                Performance stream
+                Recent records
               </p>
               <h3 className="mt-2 text-xl font-semibold text-slate-950">
-                Weekly platform energy
+                Latest activity across modules
               </h3>
             </div>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              Updated live
+              {recentRecords.length} items
             </span>
           </div>
-          <div className="mt-8 grid h-64 grid-cols-7 items-end gap-3">
-            {[48, 76, 62, 88, 71, 94, 83].map((height, index) => (
-              <div key={index} className="flex flex-col items-center gap-3">
-                <div className="w-full rounded-t-[22px] bg-slate-100 p-1">
-                  <div
-                    className="rounded-[18px] bg-[linear-gradient(180deg,_#0f172a,_#14b8a6)]"
-                    style={{ height: `${height * 2}px` }}
-                  />
-                </div>
-                <span className="text-xs font-medium text-slate-400">
-                  {["M", "T", "W", "T", "F", "S", "S"][index]}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
 
-        <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
-            Recent moves
-          </p>
-          <div className="mt-5 space-y-4">
-            {activity.map((item) => (
-              <article
-                key={item.title}
-                className="rounded-3xl border border-slate-200/80 bg-slate-50 p-4"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-900">
-                      {item.title}
-                    </h4>
-                    <p className="mt-1 text-sm leading-6 text-slate-600">
-                      {item.detail}
+          <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200">
+            {recentRecords.length ? (
+              <div className="divide-y divide-slate-200">
+                {recentRecords.map((item, index) => (
+                  <Link
+                    key={`${item.type}-${item.title}-${index}`}
+                    to={item.path}
+                    className="flex flex-col gap-2 px-5 py-4 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                          {item.type}
+                        </span>
+                        <p className="text-sm font-semibold text-slate-950">
+                          {item.title}
+                        </p>
+                      </div>
+                      <p className="mt-2 text-sm text-slate-500">{item.detail}</p>
+                    </div>
+                    <p className="text-sm text-slate-500">
+                      {formatDateTime(item.createdAt)}
                     </p>
-                  </div>
-                  <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-slate-500">
-                    {item.time}
-                  </span>
-                </div>
-              </article>
-            ))}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="px-5 py-8 text-center text-sm text-slate-500">
+                No recent records available yet.
+              </div>
+            )}
           </div>
         </div>
       </section>
+
+      {/* <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)]">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
+            API checks
+          </p>
+          <h3 className="mt-2 text-xl font-semibold text-slate-950">
+            Module connection status
+          </h3>
+        </div>
+
+        <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {queries.map((item) => {
+            const status = item.query.isError
+              ? "error"
+              : item.query.isLoading
+                ? "loading"
+                : "ready";
+
+            return (
+              <Link
+                key={item.label}
+                to={item.path}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 transition hover:border-slate-300 hover:bg-slate-50"
+              >
+                <span className="text-sm font-semibold text-slate-800">
+                  {item.label}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${getStatusTone(status)}`}
+                >
+                  {status === "error" ? (
+                    <ExclamationTriangleIcon className="h-4 w-4" />
+                  ) : null}
+                  {status}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section> */}
     </div>
   );
 };
